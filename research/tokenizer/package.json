@@ -1,0 +1,8 @@
+{
+  "name": "session-monitor-tokenizer-research",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "gpt-tokenizer": "3.0.1"
+  }
+}
