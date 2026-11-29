@@ -1,0 +1,18 @@
+name: Browser research
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+permissions:
+  contents: read
+jobs:
+  browser-probe-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: python3 research/browser/audit.py
+      - run: |
+          node --check research/browser/content.js
+          node --check research/browser/worker.js
