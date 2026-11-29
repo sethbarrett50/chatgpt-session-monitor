@@ -1,0 +1,11 @@
+{
+  "name": "session-monitor-extraction-research",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test probe.test.mjs"
+  },
+  "dependencies": {
+    "linkedom": "0.18.12"
+  }
+}
