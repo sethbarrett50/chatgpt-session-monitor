@@ -1,0 +1,19 @@
+name: Extraction research
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+permissions:
+  contents: read
+jobs:
+  extraction-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Execute synthetic DOM tests
+        working-directory: research/extraction
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm test
