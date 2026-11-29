@@ -25,3 +25,6 @@ jobs:
           node compare.mjs "$RUNNER_TEMP/reference.json"
           node --version
           npm ls --depth=0
+      - name: Measure synthetic tokenizer performance
+        working-directory: research/tokenizer
+        run: node benchmark.mjs
