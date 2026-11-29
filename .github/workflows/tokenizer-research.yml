@@ -28,3 +28,6 @@ jobs:
       - name: Measure synthetic tokenizer performance
         working-directory: research/tokenizer
         run: node benchmark.mjs
+      - name: Measure complete browser bundle
+        working-directory: research/tokenizer
+        run: node bundle.mjs
