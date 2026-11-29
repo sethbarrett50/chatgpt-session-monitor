@@ -1,0 +1,27 @@
+name: Tokenizer research
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+permissions:
+  contents: read
+jobs:
+  tokenizer-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install research dependencies
+        working-directory: research/tokenizer
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/tokenizer-venv"
+          "$RUNNER_TEMP/tokenizer-venv/bin/pip" install --only-binary=:all: -r requirements.txt
+          npm install --ignore-scripts --no-audit --no-fund
+      - name: Compare exact token IDs
+        working-directory: research/tokenizer
+        run: |
+          "$RUNNER_TEMP/tokenizer-venv/bin/python" reference.py > "$RUNNER_TEMP/reference.json"
+          node compare.mjs "$RUNNER_TEMP/reference.json"
+          node --version
+          npm ls --depth=0
