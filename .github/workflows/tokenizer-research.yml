@@ -15,8 +15,8 @@ jobs:
       - name: Install research dependencies
         working-directory: research/tokenizer
         run: |
-          python3 -m venv "$RUNNER_TEMP/tokenizer-venv"
-          "$RUNNER_TEMP/tokenizer-venv/bin/pip" install -r requirements.txt
+          python3.12 -m venv "$RUNNER_TEMP/tokenizer-venv"
+          "$RUNNER_TEMP/tokenizer-venv/bin/pip" install --only-binary=:all: -r requirements.txt
           npm install --ignore-scripts --no-audit --no-fund
       - name: Compare exact token IDs
         working-directory: research/tokenizer
