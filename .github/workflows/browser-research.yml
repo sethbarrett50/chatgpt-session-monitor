@@ -16,3 +16,4 @@ jobs:
       - run: |
           node --check research/browser/content.js
           node --check research/browser/worker.js
+      - run: node --test research/browser/worker.test.cjs
