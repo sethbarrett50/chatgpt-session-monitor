@@ -17,12 +17,12 @@ export class NavigationTracker {
     let route: string;
     try {
       const url = new URL(href);
-      route = url.origin + url.pathname;
+      route = url.origin + url.pathname + (url.username || url.password ? '|credentials' : '');
     } catch { route = href; }
     if (route !== this.#href) {
       this.#href = route;
       this.#state = { identity: conversationIdentity(href), epoch: this.#state.epoch + 1 };
     }
-    return this.#state;
+    return { ...this.#state };
   }
 }
