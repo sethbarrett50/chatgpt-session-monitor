@@ -9,8 +9,10 @@ const modernSelector = '[data-user-message-bubble], [data-dil-response]';
 const validId = (id: string | null): id is string => id !== null && /^[A-Za-z0-9_-]{1,128}$/.test(id);
 function modernIdentity(node: Element, conversationId: string | null): {id: string; role: 'user' | 'assistant'} | null {
   const container = node.closest('[data-chatgpt-search-message-ids]');
-  const ids = container?.getAttribute('data-chatgpt-search-message-ids')?.trim().split(/\s+/) ?? [];
-  if (!ids.length || ids.some(id=>!validId(id)) || new Set(ids).size !== ids.length) return null;
+  const rawIds = container?.getAttribute('data-chatgpt-search-message-ids')?.trim().split(/\s+/) ?? [];
+  if (!rawIds.length || rawIds.some(id=>!validId(id))) return null;
+  // Search units can repeat the same identity. Distinct message containers still undergo duplicate exclusion.
+  const ids = [...new Set(rawIds)];
   if (node.hasAttribute('data-user-message-bubble')) {
     if (!node.hasAttribute('data-user-message-has-prompt') || ids.length !== 1 || !ids[0]) return null;
     return {id:ids[0],role:'user'};

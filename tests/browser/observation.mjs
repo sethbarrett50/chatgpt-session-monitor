@@ -79,6 +79,24 @@ try {
  u.setAttribute('data-chatgpt-search-message-ids','modern-user');
  modernRoot.append(u.cloneNode(true));
  check('modern duplicate identity rejected',extractMessages(modernRoot,'modern-route').messages.length===1);
+ // Match the observed authenticated structure: source, selection and rendered IDs agree,
+ // and the search unit repeats that same ID.
+ modernRoot.lastElementChild.remove();
+ response.setAttribute('data-dil-message-id','modern-assistant');
+ a.setAttribute('data-chatgpt-search-message-ids','modern-assistant modern-assistant');
+ check('repeated assistant search identity accepted once',extractMessages(modernRoot,'modern-route').messages.map(m=>m.id).join(',')==='modern-user,modern-assistant');
+ a.setAttribute('data-chatgpt-search-message-ids','modern-assistant invalid!');
+ check('malformed identity still rejected',extractMessages(modernRoot,'modern-route').messages.length===1);
+ a.setAttribute('data-chatgpt-search-message-ids','modern-assistant modern-assistant');
+ const modernObserver=new DomObserver(document,{...window,location:{href:'https://chatgpt.com/c/modern-route'},MutationObserver:window.MutationObserver,setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),addEventListener:window.addEventListener.bind(window),removeEventListener:window.removeEventListener.bind(window)});
+ let refreshed=0;
+ const stopModern=modernObserver.subscribe(()=>refreshed++);
+ a.setAttribute('data-chatgpt-search-message-ids','modern-assistant');
+ await new Promise(resolve=>setTimeout(resolve,350));
+ check('modern identity attribute mutation triggers refresh',refreshed>0);
+ stopModern();
+ modernRoot.append(a.cloneNode(true));
+ check('separate repeated assistant containers still excluded',extractMessages(modernRoot,'modern-route').messages.map(m=>m.id).join(',')==='modern-user');
  modernRoot.remove();
  const observer=new DomObserver(document,window);
  let callbacks=0;
