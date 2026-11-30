@@ -1,0 +1,23 @@
+{
+  "name": "chatgpt-session-monitor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/clean.mjs && tsc && node scripts/bundle-tokenizer.mjs && node scripts/copy-manifest.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "lint": "node scripts/lint.mjs",
+    "check:branch": "node scripts/check-branch-policy.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "esbuild": "0.25.5"
+  },
+  "dependencies": {
+    "gpt-tokenizer": "3.0.1"
+  }
+}

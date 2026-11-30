@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Session Monitor Research Probe",
+  "version": "0.0.1",
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "all_frames": false
+    }
+  ]
+}

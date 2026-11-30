@@ -1,0 +1,11 @@
+{
+  "name": "session-monitor-tokenizer-research",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "gpt-tokenizer": "3.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.5"
+  }
+}

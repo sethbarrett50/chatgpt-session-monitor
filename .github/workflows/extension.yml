@@ -1,0 +1,27 @@
+name: Extension CI
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+permissions:
+  contents: read
+jobs:
+  extension-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check pull request branch policy
+        run: node scripts/check-branch-policy.mjs
+      - name: Verify Node version
+        run: node -e 'if (+process.versions.node.split(".")[0] < 22) process.exit(1)'
+      - name: Install locked dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Lint source
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build and test
+        run: npm test
