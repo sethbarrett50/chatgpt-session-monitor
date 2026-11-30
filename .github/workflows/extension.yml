@@ -25,3 +25,5 @@ jobs:
         run: npm run typecheck
       - name: Build and test
         run: npm test
+      - name: Native headless browser regression
+        run: node scripts/run-browser-fixture.mjs
