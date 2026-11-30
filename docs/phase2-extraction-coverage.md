@@ -1,0 +1,3 @@
+# Extraction and coverage evidence
+
+Refs #14 and #16. The experimental DOM adapter excludes hidden and nested message candidates, rejects ambiguous IDs, strips known controls and unsupported media, and retains structural line breaks and code whitespace. Explicit unloaded-history markers and extraction warnings indicate partial observation when at least one reliable message exists. Otherwise coverage remains unknown. Detached-clone text extraction is structural, not a claim of exact rendered text; CSS-only visibility, live selectors, virtualized history and hidden server tools require browser acceptance. No transcript is persisted or sent. Synthetic tests do not certify real browser behavior.
