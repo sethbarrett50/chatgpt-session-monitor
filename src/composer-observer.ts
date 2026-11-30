@@ -18,7 +18,7 @@ export class ComposerObserver {
       candidate instanceof HTMLElement && candidate.isContentEditable ? candidate.innerText : null;
     const form = candidate?.closest('form');
     const attachments = form?.querySelector('[data-testid="attachment"], [data-fixture-attachment], input[type="file"]');
-    const attached = attachments instanceof HTMLInputElement ? (attachments.files?.length ?? 0) > 0 : Boolean(attachments);
+    const attached = attachments && attachments instanceof HTMLInputElement ? (attachments.files?.length ?? 0) > 0 : Boolean(attachments);
     const stop = Array.from(this.#root.querySelectorAll('button[data-testid="stop-button"]')).filter(visible);
     // A visible stop control is positive evidence; absence cannot establish idle.
     return {
