@@ -20,12 +20,14 @@ export class DomObserver implements ConversationAdapter {
     const candidate: ConversationSnapshot = {conversationId:end.identity,epoch:end.epoch,modelLabel:null,coverage:stable ? extracted?.coverage ?? 'unknown' : 'unknown',messages:stable ? extracted?.messages ?? [] : [],generation:stable ? evidence.generation : 'unknown',draft:stable ? evidence.draft : 'unknown'};
     // A route transition may precede replacement of the previous conversation DOM.
     // Suppress any overlapping old IDs until the new route presents distinct IDs.
+    // An empty render alone is not evidence of route ownership. Retain quarantine.
     const blocked = candidate.messages.some(message => this.#blockedIds.has(message.id));
-    const next: ConversationSnapshot = blocked ? {...candidate, coverage:'unknown',messages:[],generation:'unknown',draft:'unknown'} : candidate;
-    if (!blocked && candidate.messages.length > 0) this.#blockedIds.clear();
+    const next: ConversationSnapshot = blocked || (!stable) ? {...candidate, coverage:'unknown',messages:[],generation:'unknown',draft:'unknown'} : candidate;
+    if (stable && !blocked && candidate.messages.length > 0) this.#blockedIds.clear();
     // Preserve IDs across transient empty renders in the same epoch.
     const prior = this.#previous?.epoch === next.epoch ? this.#previous.ids : [];
-    this.#previous = {epoch:next.epoch,ids:next.messages.length ? next.messages.map(message=>message.id) : prior};
+    // Keep all IDs seen in this epoch, including edits and virtualized turns.
+    this.#previous = {epoch:next.epoch,ids:[...new Set([...prior,...next.messages.map(message=>message.id)])]};
     return {...next, messages: next.messages.map(message => ({...message, unsupported:[...message.unsupported]}))};
   }
   #observeRoute(): ReturnType<NavigationTracker['update']> {
