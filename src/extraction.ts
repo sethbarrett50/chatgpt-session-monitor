@@ -11,7 +11,7 @@ export function extractMessages(root: ParentNode): ExtractionResult {
   const duplicates = new Set<string>();
   const warnings = new Set<string>();
   for (const node of Array.from(root.querySelectorAll('[data-message-author-role]'))) {
-    if (node.closest?.('[hidden],[aria-hidden="true"],[inert]')) {
+    if (node.closest?.('[hidden],[aria-hidden="true"],[inert]') || cssHidden(node)) {
       warnings.add('hidden-message'); continue;
     }
     if (node.parentElement?.closest('[data-message-author-role]')) {
@@ -27,6 +27,7 @@ export function extractMessages(root: ParentNode): ExtractionResult {
     }
     const copy = node.cloneNode(true) as Element;
     const unsupported = new Set<string>();
+    pruneInvisible(node, copy, unsupported);
     for (const child of Array.from(copy.querySelectorAll('img,video,audio,iframe,canvas,svg,object,embed,math,[data-fixture-attachment],[data-testid="attachment"],[data-fixture-tool],[data-message-author-role]'))) {
       unsupported.add('non-text-content'); child.remove();
     }
@@ -57,4 +58,31 @@ function renderedBoundaries(root: Element): string {
   };
   for (const child of Array.from(root.childNodes)) visit(child);
   return text;
+}
+
+/** Inspect the connected source tree; detached clones cannot resolve page CSS. */
+function cssHidden(node: Element): boolean {
+  const view = node.ownerDocument?.defaultView;
+  if (!view) return false;
+  for (let current: Element | null = node; current; current = current.parentElement) {
+    const style = view.getComputedStyle(current);
+    if (style.display === 'none' || style.contentVisibility === 'hidden') return true;
+  }
+  const style = view.getComputedStyle(node);
+  return style.visibility === 'hidden' || style.visibility === 'collapse';
+}
+function pruneInvisible(source: Element, clone: Element, unsupported: Set<string>): void {
+  if (!source.children || !clone.children) return;
+  const originals = Array.from(source.children);
+  const copies = Array.from(clone.children);
+  for (let i = 0; i < originals.length; i++) {
+    const original = originals[i], copy = copies[i];
+    if (!original || !copy) continue;
+    if (cssHidden(original)) {
+      unsupported.add('css-hidden-content');
+      copy.remove();
+    } else {
+      pruneInvisible(original, copy, unsupported);
+    }
+  }
 }
