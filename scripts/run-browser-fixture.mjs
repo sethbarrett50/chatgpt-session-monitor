@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { runBrowser } from './browser-process.mjs';
 import { createServer } from 'node:http';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -21,29 +21,21 @@ const server = createServer(async (req,res)=>{
     res.writeHead(200,{'Content-Type':mime[suffix],'Cache-Control':'no-store'}).end(await readFile(file));
   } catch {res.writeHead(404).end();}
 });
-function run(args,timeout=30000){
-  return new Promise((resolve,reject)=>{
-    const child=spawn(browser,args,{stdio:['ignore','pipe','pipe']});
-    let stdout='',stderr='';
-    const timer=setTimeout(()=>{child.kill('SIGKILL');reject(Error('Browser timeout'));},timeout);
-    child.stdout.on('data',chunk=>{stdout+=chunk;if(stdout.length>4_000_000)child.kill('SIGKILL');});
-    child.stderr.on('data',chunk=>{stderr=(stderr+chunk).slice(-4000);});
-    child.on('error',error=>{clearTimeout(timer);reject(error);});
-    child.on('close',code=>{clearTimeout(timer);if(code!==0)reject(Error('Browser exited '+code+' '+stderr));else resolve(stdout);});
-  });
-}
+const timeout=Number(process.env.BROWSER_TIMEOUT_MS || 60000);
 try{
+  assert.ok(Number.isSafeInteger(timeout)&&timeout>=1000&&timeout<=180000,'Invalid browser timeout');
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
   const address=server.address();
   assert.ok(address&&typeof address==='object');
-  const version=(await run(['--version'])).trim();
-  const html=await run(['--headless=new','--disable-background-networking','--disable-extensions','--disable-gpu','--no-first-run','--no-default-browser-check','--user-data-dir='+profile,'--virtual-time-budget=5000','--dump-dom','http://127.0.0.1:'+address.port+'/tests/browser/observation.html']);
+  const version=(await runBrowser(browser,['--version'],timeout)).trim();
+  const html=await runBrowser(browser,['--headless=new','--disable-background-networking','--disable-extensions','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check','--user-data-dir='+profile,'--virtual-time-budget=5000','--dump-dom','http://127.0.0.1:'+address.port+'/tests/browser/observation.html'],timeout);
   const match=/<pre id="results">([\s\S]*?)<\/pre>/.exec(html);
   assert.ok(match,'Missing fixture result');
   const result=JSON.parse(match[1].replaceAll('&quot;','"').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&'));
-  assert.ok(Number.isInteger(result.total)&&result.total>=10,'Incomplete fixture');
+  assert.ok(Number.isInteger(result.total)&&result.total===19,'Incomplete fixture');
   console.log(JSON.stringify({browser:version,...result},null,2));
   assert.equal(result.passed,result.total,'Synthetic browser fixture failure');
+  assert.equal(result.checks.length,result.total);
   assert.ok(result.checks.every(check=>check.pass===true));
 }finally{
   server.close();
