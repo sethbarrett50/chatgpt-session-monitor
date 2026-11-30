@@ -22,7 +22,7 @@ export class DomObserver implements ConversationAdapter {
   #previous: {epoch: number; ids: readonly string[]} | null = null;
   snapshot(): ConversationSnapshot {
     const route = this.#observeRoute();
-    const extracted = route.identity ? extractMessages(this.#root) : null;
+    const extracted = route.identity ? extractMessages(this.#root, route.identity) : null;
     const evidence = route.identity && this.#root.defaultView ? this.#composer.snapshot() : {generation:'unknown' as const,draft:'unknown' as const};
     const end = this.#observeRoute();
     const stable = route.epoch === end.epoch && route.identity === end.identity;
