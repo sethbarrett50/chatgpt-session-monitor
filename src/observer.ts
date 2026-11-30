@@ -12,17 +12,14 @@ export class DomObserver implements ConversationAdapter {
   #blockedIds = new Set<string>();
   #previous: {epoch: number; ids: readonly string[]} | null = null;
   snapshot(): ConversationSnapshot {
-    const route = this.#navigation.update(this.#window.location.href);
+    const route = this.#observeRoute();
     const extracted = route.identity ? extractMessages(this.#root) : null;
     const evidence = route.identity && this.#root.defaultView ? this.#composer.snapshot() : {generation:'unknown' as const,draft:'unknown' as const};
-    const end = this.#navigation.update(this.#window.location.href);
+    const end = this.#observeRoute();
     const stable = route.epoch === end.epoch && route.identity === end.identity;
     const candidate: ConversationSnapshot = {conversationId:end.identity,epoch:end.epoch,modelLabel:null,coverage:stable ? extracted?.coverage ?? 'unknown' : 'unknown',messages:stable ? extracted?.messages ?? [] : [],generation:stable ? evidence.generation : 'unknown',draft:stable ? evidence.draft : 'unknown'};
     // A route transition may precede replacement of the previous conversation DOM.
     // Suppress any overlapping old IDs until the new route presents distinct IDs.
-    if (this.#previous && this.#previous.epoch !== end.epoch) {
-      for (const id of this.#previous.ids) this.#blockedIds.add(id);
-    }
     const blocked = candidate.messages.some(message => this.#blockedIds.has(message.id));
     const next: ConversationSnapshot = blocked ? {...candidate, coverage:'unknown',messages:[],generation:'unknown',draft:'unknown'} : candidate;
     if (!blocked && candidate.messages.length > 0) this.#blockedIds.clear();
@@ -30,6 +27,14 @@ export class DomObserver implements ConversationAdapter {
     const prior = this.#previous?.epoch === next.epoch ? this.#previous.ids : [];
     this.#previous = {epoch:next.epoch,ids:next.messages.length ? next.messages.map(message=>message.id) : prior};
     return {...next, messages: next.messages.map(message => ({...message, unsupported:[...message.unsupported]}))};
+  }
+  #observeRoute(): ReturnType<NavigationTracker['update']> {
+    const route = this.#navigation.update(this.#window.location.href);
+    if (this.#previous && this.#previous.epoch !== route.epoch) {
+      for (const id of this.#previous.ids) this.#blockedIds.add(id);
+      this.#previous = {epoch:route.epoch,ids:[]};
+    }
+    return route;
   }
   subscribe(listener: () => void): () => void {
     let stopped = false;
@@ -42,18 +47,19 @@ export class DomObserver implements ConversationAdapter {
     const observer = new Observer(schedule);
     observer.observe(this.#root, {childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['data-message-id','data-message-author-role','hidden','aria-hidden','inert','data-testid','id','class','style','disabled','contenteditable','aria-disabled']});
     const stopComposer = this.#composer.subscribe(schedule);
-    this.#window.addEventListener('popstate',schedule);
-    this.#window.addEventListener('pageshow',schedule);
+    const routeEvent = (): void => { this.#observeRoute(); schedule(); };
+    this.#window.addEventListener('popstate',routeEvent);
+    this.#window.addEventListener('pageshow',routeEvent);
     let lastHref = this.#window.location.href;
     const poll = this.#window.setInterval(() => {
       const href = this.#window.location.href;
-      if (href !== lastHref) { lastHref = href; schedule(); }
+      if (href !== lastHref) { lastHref = href; routeEvent(); }
     }, 500);
     return () => {
       if (stopped) return;
       stopped = true; observer.disconnect(); stopComposer();
-      this.#window.removeEventListener('popstate',schedule);
-      this.#window.removeEventListener('pageshow',schedule);
+      this.#window.removeEventListener('popstate',routeEvent);
+      this.#window.removeEventListener('pageshow',routeEvent);
       this.#window.clearInterval(poll);
       if (pending !== undefined) this.#window.clearTimeout(pending);
     };
