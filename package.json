@@ -8,10 +8,14 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "tsc && node scripts/copy-manifest.mjs",
+    "build": "tsc && node scripts/bundle-tokenizer.mjs && node scripts/copy-manifest.mjs",
     "test": "npm run build && node --test tests/*.test.mjs"
   },
   "devDependencies": {
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "esbuild": "0.25.5"
+  },
+  "dependencies": {
+    "gpt-tokenizer": "3.0.1"
   }
 }
