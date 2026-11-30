@@ -5,21 +5,59 @@ export interface ExtractionResult {
   readonly coverage: Coverage;
   readonly warnings: readonly string[];
 }
+const modernSelector = '[data-user-message-bubble], [data-dil-response]';
+const validId = (id: string | null): id is string => id !== null && /^[A-Za-z0-9_-]{1,128}$/.test(id);
+function modernIdentity(node: Element, conversationId: string | null): {id: string; role: 'user' | 'assistant'} | null {
+  const container = node.closest('[data-chatgpt-search-message-ids]');
+  const ids = container?.getAttribute('data-chatgpt-search-message-ids')?.trim().split(/\s+/) ?? [];
+  if (!ids.length || ids.some(id=>!validId(id)) || new Set(ids).size !== ids.length) return null;
+  if (node.hasAttribute('data-user-message-bubble')) {
+    if (!node.hasAttribute('data-user-message-has-prompt') || ids.length !== 1 || !ids[0]) return null;
+    return {id:ids[0],role:'user'};
+  }
+  const selection = node.closest('[data-chatgpt-selection-message-id]');
+  const source = node.closest('[data-dil-source-message-id]');
+  const id = source?.getAttribute('data-dil-source-message-id') ?? null;
+  const rendered = node.getAttribute('data-dil-message-id');
+  const selected = selection?.getAttribute('data-chatgpt-selection-message-id') ?? null;
+  const owner = selection?.getAttribute('data-chatgpt-selection-conversation-id') ?? null;
+  if (!node.closest('[data-response-body]') || !validId(id) || !validId(rendered) || !validId(selected) ||
+      !validId(owner) || (conversationId !== null && owner !== conversationId) ||
+      !ids.includes(id) || (selected !== id && selected !== rendered)) return null;
+  return {id,role:'assistant'};
+}
 /** Experimental selectors; live browser verification remains required. */
-export function extractMessages(root: ParentNode): ExtractionResult {
+export function extractMessages(root: ParentNode, conversationId: string | null = null): ExtractionResult {
   const hiddenCache = new WeakMap<Element, boolean>();
   const records = new Map<string, ObservedMessage>();
   const duplicates = new Set<string>();
   const warnings = new Set<string>();
-  for (const node of Array.from(root.querySelectorAll('[data-message-author-role]'))) {
+  const legacy = Array.from(root.querySelectorAll('[data-message-author-role]'));
+  const current = Array.from(root.querySelectorAll(modernSelector)).filter(node=>typeof node.matches === 'function' && node.matches(modernSelector) && !node.closest('[data-message-author-role]'));
+  const nodes = [...legacy,...current];
+  // Preserve DOM order when both supported layouts coexist.
+  if (legacy.length && current.length) nodes.sort((a,b)=>a.compareDocumentPosition(b)&4?-1:1);
+  // A foreign modern assistant owner makes the whole snapshot ambiguous, including user bubbles.
+  if (conversationId !== null && current.some(node=>{
+    if (!node.hasAttribute('data-dil-response')) return false;
+    const owner=node.closest('[data-chatgpt-selection-conversation-id]')?.getAttribute('data-chatgpt-selection-conversation-id');
+    return owner !== conversationId;
+  })) return {messages:[],coverage:'unknown',warnings:['ambiguous-route-owner']};
+  for (const node of nodes) {
     if (node.closest?.('[hidden],[aria-hidden="true"],[inert]') || cssHidden(node, hiddenCache)) {
       warnings.add('hidden-message'); continue;
     }
     if (node.parentElement?.closest('[data-message-author-role]')) {
       warnings.add('nested-message'); continue;
     }
-    const id = node.getAttribute('data-message-id');
-    const role = node.getAttribute('data-message-author-role');
+    const isModern = current.includes(node);
+    if (isModern && node.parentElement?.closest(modernSelector)) {
+      warnings.add('nested-message'); continue;
+    }
+    const identity = isModern ? modernIdentity(node,conversationId) : null;
+    if (isModern) warnings.add('modern-rendered-coverage');
+    const id = isModern ? identity?.id : node.getAttribute('data-message-id');
+    const role = isModern ? identity?.role : node.getAttribute('data-message-author-role');
     if (!id || !/^[A-Za-z0-9_-]{1,128}$/.test(id) || (role !== 'user' && role !== 'assistant')) {
       warnings.add('unsupported-message'); continue;
     }
@@ -28,6 +66,7 @@ export function extractMessages(root: ParentNode): ExtractionResult {
     }
     const copy = node.cloneNode(true) as Element;
     const unsupported = new Set<string>();
+    if (isModern) unsupported.add('unverified-rich-response-coverage');
     pruneInvisible(node, copy, unsupported, hiddenCache);
     for (const child of Array.from(copy.querySelectorAll('img,video,audio,iframe,canvas,svg,object,embed,math,[data-fixture-attachment],[data-testid="attachment"],[data-fixture-tool],[data-message-author-role]'))) {
       unsupported.add('non-text-content'); child.remove();
