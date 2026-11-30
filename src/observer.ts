@@ -60,7 +60,7 @@ export class DomObserver implements ConversationAdapter {
     };
     const Observer = (this.#window as Window & typeof globalThis).MutationObserver;
     const observer = new Observer(schedule);
-    observer.observe(this.#root, {childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['data-message-id','data-message-author-role','hidden','aria-hidden','inert','data-testid','id','class','style','disabled','contenteditable','aria-disabled']});
+    observer.observe(this.#root, {childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['data-message-id','data-message-author-role','hidden','aria-hidden','inert','data-testid','id','class','style','disabled','contenteditable','aria-disabled','role','data-chatgpt-composer','data-composer-markdown','data-composer-attachments','aria-label']});
     const stopComposer = this.#composer.subscribe(schedule);
     const routeEvent = (): void => { this.#observeRoute(); schedule(); };
     this.#window.addEventListener('popstate',routeEvent);

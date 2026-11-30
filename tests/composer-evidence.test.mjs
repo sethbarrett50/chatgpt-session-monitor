@@ -12,7 +12,7 @@ function fixture(){
  class Input extends Element {files=[];}
  const view={HTMLElement:Element,HTMLTextAreaElement:Textarea,HTMLInputElement:Input,getComputedStyle:()=>({display:'block',visibility:'visible'})};
  let candidates=[],stops=[],attachments=[];
- const root={defaultView:view,querySelectorAll:selector=>selector==='#prompt-textarea'?candidates:stops};
+ const root={defaultView:view,querySelectorAll:selector=>selector.startsWith('#prompt-textarea')?candidates:selector.includes('stop-button')?stops:[]};
  const form={querySelectorAll:()=>attachments};
  const composer=new Textarea(), stop=new Element();
  candidates=[composer];
