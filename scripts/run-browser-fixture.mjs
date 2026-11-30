@@ -32,7 +32,7 @@ try{
   const match=/<pre id="results">([\s\S]*?)<\/pre>/.exec(html);
   assert.ok(match,'Missing fixture result');
   const result=JSON.parse(match[1].replaceAll('&quot;','"').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&'));
-  assert.ok(Number.isInteger(result.total)&&result.total===25,'Incomplete fixture');
+  assert.ok(Number.isInteger(result.total)&&result.total===29,'Incomplete fixture');
   console.log(JSON.stringify({browser:version,...result},null,2));
   assert.equal(result.passed,result.total,'Synthetic browser fixture failure');
   assert.equal(result.checks.length,result.total);
