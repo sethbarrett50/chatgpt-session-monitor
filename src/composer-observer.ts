@@ -14,22 +14,25 @@ export class ComposerObserver {
       this.#candidate = candidate;
       this.#composing = null;
     }
-    const text = candidate instanceof HTMLTextAreaElement ? candidate.value :
-      candidate instanceof HTMLElement && candidate.isContentEditable ? candidate.innerText : null;
+    const view = this.#root.defaultView;
+    const text = view && candidate instanceof view.HTMLTextAreaElement ? candidate.value :
+      view && candidate instanceof view.HTMLElement && candidate.isContentEditable ? candidate.innerText : null;
     const form = candidate?.closest('form');
-    const attachments = form?.querySelector('[data-testid="attachment"], [data-fixture-attachment], input[type="file"]');
-    const attached = attachments && attachments instanceof HTMLInputElement ? (attachments.files?.length ?? 0) > 0 : Boolean(attachments);
+    const attachments = Array.from(form?.querySelectorAll('[data-testid="attachment"], [data-fixture-attachment], input[type="file"]') ?? []);
+    const attached = attachments.some(element => view && element instanceof view.HTMLInputElement ?
+      (element.files?.length ?? 0) > 0 : true);
     const stop = Array.from(this.#root.querySelectorAll('button[data-testid="stop-button"]')).filter(visible);
     // A visible stop control is positive evidence; absence cannot establish idle.
     return {
-      draft: text !== null && (text.length > 0 || attached) ? 'nonempty' :
+      draft: attached || (text !== null && text.length > 0) ? 'nonempty' :
         draftState({candidates:candidates.length,text,attachments:attached ? true : null,composing:this.#composing}),
       generation: generationState({generating:stop.length === 1 ? true : null,idleConfirmed:null})
     };
   }
   subscribe(listener: () => void): () => void {
     const handle = (event: Event): void => {
-      if (event.target === this.#candidate) {
+      const target = event.target;
+      if (this.#candidate && target && (target === this.#candidate || this.#candidate.contains(target as Node))) {
         if (event.type === 'compositionstart') this.#composing = true;
         if (event.type === 'compositionend') this.#composing = false;
       }
