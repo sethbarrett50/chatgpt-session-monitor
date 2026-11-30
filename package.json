@@ -8,9 +8,10 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "tsc && node scripts/bundle-tokenizer.mjs && node scripts/copy-manifest.mjs",
+    "build": "node scripts/clean.mjs && tsc && node scripts/bundle-tokenizer.mjs && node scripts/copy-manifest.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "lint": "node scripts/lint.mjs"
+    "lint": "node scripts/lint.mjs",
+    "check:branch": "node scripts/check-branch-policy.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",
