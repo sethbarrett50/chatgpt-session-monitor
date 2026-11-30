@@ -12,8 +12,18 @@ test('runtime emits only aggregate state and stops after cleanup',()=>{
   stop();stop();listener();
   assert.equal(cleaned,1);assert.equal(summaries.length,2);
 });
-test('initial observation failure cleans up subscription',()=>{
+test('initial publisher failure cleans up subscription',()=>{
   let cleaned=0;
-  assert.throws(()=>startObservation({snapshot:()=>{throw Error('unavailable');},subscribe:()=>()=>cleaned++},()=>{}));
+  assert.throws(()=>startObservation({snapshot:()=>({conversationId:null,epoch:0,modelLabel:null,messages:[],coverage:'unknown',generation:'unknown',draft:'unknown'}),subscribe:()=>()=>cleaned++},()=>{throw Error('unavailable');}));
   assert.equal(cleaned,1);
+});
+
+test('transient snapshot failures invalidate stale diagnostics and recover',()=>{
+ let listener, fail=false;
+ const summaries=[];
+ const snapshot={conversationId:'a',epoch:3,modelLabel:null,messages:[],coverage:'partial',generation:'generating',draft:'nonempty'};
+ const stop=startObservation({snapshot:()=>{if(fail)throw Error('transient');return snapshot;},subscribe:fn=>{listener=fn;return ()=>{};}},s=>summaries.push(s));
+ fail=true;listener();
+ assert.deepEqual(summaries[1],{epoch:3,conversationKnown:false,observedMessages:0,unsupportedMessages:0,coverage:'unknown',generation:'unknown',draft:'unknown'});
+ fail=false;listener();assert.equal(summaries[2].generation,'generating');stop();
 });

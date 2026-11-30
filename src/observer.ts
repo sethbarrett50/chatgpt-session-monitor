@@ -26,7 +26,9 @@ export class DomObserver implements ConversationAdapter {
     const blocked = candidate.messages.some(message => this.#blockedIds.has(message.id));
     const next: ConversationSnapshot = blocked ? {...candidate, coverage:'unknown',messages:[],generation:'unknown',draft:'unknown'} : candidate;
     if (!blocked && candidate.messages.length > 0) this.#blockedIds.clear();
-    this.#previous = {epoch:next.epoch,ids:next.messages.map(message=>message.id)};
+    // Preserve IDs across transient empty renders in the same epoch.
+    const prior = this.#previous?.epoch === next.epoch ? this.#previous.ids : [];
+    this.#previous = {epoch:next.epoch,ids:next.messages.length ? next.messages.map(message=>message.id) : prior};
     return {...next, messages: next.messages.map(message => ({...message, unsupported:[...message.unsupported]}))};
   }
   subscribe(listener: () => void): () => void {
