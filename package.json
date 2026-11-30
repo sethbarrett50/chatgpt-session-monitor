@@ -9,7 +9,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc && node scripts/bundle-tokenizer.mjs && node scripts/copy-manifest.mjs",
-    "test": "npm run build && node --test tests/*.test.mjs"
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "lint": "node scripts/lint.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",
