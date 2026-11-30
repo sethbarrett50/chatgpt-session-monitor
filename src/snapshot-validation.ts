@@ -19,7 +19,7 @@ export function parseSnapshot(value: unknown): ConversationSnapshot | null {
   const m=record(item);
   if(!m || typeof m.id!=='string' || !m.id || ids.has(m.id) || typeof m.text!=='string' ||
   !oneOf(m.role,['user','assistant','tool','unknown'] as const) || !Array.isArray(m.unsupported) ||
-  !m.unsupported.every((x:unknown)=>typeof x==='string')) return null;
+  !Array.from(m.unsupported).every((x:unknown)=>typeof x==='string')) return null;
   ids.add(m.id);
   messages.push({id:m.id,role:m.role,text:m.text,unsupported:[...m.unsupported] as string[]});
  }

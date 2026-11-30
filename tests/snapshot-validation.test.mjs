@@ -10,3 +10,7 @@ test('rejects malformed enums, duplicate IDs and invalid epochs',()=>{
 test('unknown models remain valid and extraneous fields are discarded',()=>{
  assert.deepEqual(parseSnapshot({...fixture,privateExtra:'discard'}),fixture);
 });
+
+test('rejects sparse unsupported arrays at runtime',()=>{
+ assert.equal(parseSnapshot({...fixture,messages:[{...fixture.messages[0],unsupported:new Array(1)}]}),null);
+});
