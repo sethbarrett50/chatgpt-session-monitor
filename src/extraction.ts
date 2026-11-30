@@ -9,7 +9,7 @@ export function extractMessages(root: ParentNode): ExtractionResult {
   const records = new Map<string, ObservedMessage>();
   const duplicates = new Set<string>();
   const warnings = new Set<string>();
-  for (const node of root.querySelectorAll('[data-message-author-role]')) {
+  for (const node of Array.from(root.querySelectorAll('[data-message-author-role]'))) {
     const id = node.getAttribute('data-message-id');
     const role = node.getAttribute('data-message-author-role');
     if (!id || !/^[A-Za-z0-9_-]{1,128}$/.test(id) || (role !== 'user' && role !== 'assistant')) {
@@ -20,10 +20,10 @@ export function extractMessages(root: ParentNode): ExtractionResult {
     }
     const copy = node.cloneNode(true) as Element;
     const unsupported = new Set<string>();
-    for (const child of copy.querySelectorAll('img,video,audio,iframe,canvas,svg,[data-fixture-attachment],[data-message-author-role]')) {
+    for (const child of Array.from(copy.querySelectorAll('img,video,audio,iframe,canvas,svg,[data-fixture-attachment],[data-message-author-role]'))) {
       unsupported.add('non-text-content'); child.remove();
     }
-    for (const child of copy.querySelectorAll('script,style,button,textarea,input,[hidden],[aria-hidden="true"]')) child.remove();
+    for (const child of Array.from(copy.querySelectorAll('script,style,button,textarea,input,[hidden],[aria-hidden="true"]'))) child.remove();
     if (unsupported.size) warnings.add('non-text-content');
     records.set(id, { id, role, text: copy.textContent ?? '', unsupported: [...unsupported] });
   }
