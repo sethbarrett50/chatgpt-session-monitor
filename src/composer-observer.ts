@@ -8,7 +8,7 @@ export class ComposerObserver {
   readonly #root: Document;
   constructor(root: Document) { this.#root = root; }
   snapshot(): {draft: DraftState; generation: GenerationState} {
-    const candidates = Array.from(this.#root.querySelectorAll('#prompt-textarea')).filter(visible);
+    const candidates = Array.from(this.#root.querySelectorAll('#prompt-textarea, form[data-chatgpt-composer] [data-composer-markdown][contenteditable="true"][role="textbox"]')).filter(visible);
     const candidate = candidates.length === 1 ? candidates[0] ?? null : null;
     if (candidate !== this.#candidate) {
       this.#candidate = candidate;
@@ -19,6 +19,7 @@ export class ComposerObserver {
       view && candidate instanceof view.HTMLElement && candidate.isContentEditable ? candidate.innerText : null;
     const form = candidate?.closest('form');
     const attachments = Array.from(form?.querySelectorAll('[data-testid="attachment"], [data-fixture-attachment], input[type="file"]') ?? []);
+    // Container presence alone is not attachment evidence. Its child structure is not yet verified.
     const attached = attachments.some(element => view && element instanceof view.HTMLInputElement ?
       (element.files?.length ?? 0) > 0 : true);
     const stop = Array.from(this.#root.querySelectorAll('button[data-testid="stop-button"]')).filter(visible);
