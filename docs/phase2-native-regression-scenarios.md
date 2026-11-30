@@ -1,0 +1,3 @@
+# Native DOM regression scenarios
+
+The required extension-check exercises synthetic DOM extraction, literal hostile markup, unsupported media, unloaded history, nested identities, duplicate identities, streaming replacement, draft preservation, ambiguous stop controls, subscription cleanup and stale navigation DOM quarantine. The navigation scenario uses an injected route location with real browser DOM; it does not establish actual ChatGPT SPA route ownership. Neither the fixture nor headless Chrome CI establishes authenticated Brave or Chrome acceptance. Use the Phase 2 acceptance matrix for manual evidence.
