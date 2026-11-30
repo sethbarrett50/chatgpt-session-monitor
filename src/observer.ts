@@ -10,6 +10,15 @@ export class DomObserver implements ConversationAdapter {
   readonly #composer: ComposerObserver;
   constructor(root: Document, window: Window) { this.#root = root; this.#window = window; this.#composer = new ComposerObserver(root); }
   #blockedIds = new Set<string>();
+  #identityOverflow = false;
+  static readonly identityLimit = 16384;
+  #remember(target: Set<string>, ids: Iterable<string>): void {
+    for (const id of ids) {
+      if (target.has(id)) continue;
+      if (target.size >= DomObserver.identityLimit) { this.#identityOverflow = true; return; }
+      target.add(id);
+    }
+  }
   #previous: {epoch: number; ids: readonly string[]} | null = null;
   snapshot(): ConversationSnapshot {
     const route = this.#observeRoute();
@@ -17,23 +26,27 @@ export class DomObserver implements ConversationAdapter {
     const evidence = route.identity && this.#root.defaultView ? this.#composer.snapshot() : {generation:'unknown' as const,draft:'unknown' as const};
     const end = this.#observeRoute();
     const stable = route.epoch === end.epoch && route.identity === end.identity;
+    if (!stable) this.#remember(this.#blockedIds, extracted?.messages.map(message=>message.id) ?? []);
     const candidate: ConversationSnapshot = {conversationId:end.identity,epoch:end.epoch,modelLabel:null,coverage:stable ? extracted?.coverage ?? 'unknown' : 'unknown',messages:stable ? extracted?.messages ?? [] : [],generation:stable ? evidence.generation : 'unknown',draft:stable ? evidence.draft : 'unknown'};
     // A route transition may precede replacement of the previous conversation DOM.
     // Suppress any overlapping old IDs until the new route presents distinct IDs.
     // An empty render alone is not evidence of route ownership. Retain quarantine.
-    const blocked = candidate.messages.some(message => this.#blockedIds.has(message.id));
+    const blocked = this.#identityOverflow || candidate.messages.some(message => this.#blockedIds.has(message.id));
     const next: ConversationSnapshot = blocked || (!stable) ? {...candidate, coverage:'unknown',messages:[],generation:'unknown',draft:'unknown'} : candidate;
     if (stable && !blocked && candidate.messages.length > 0) this.#blockedIds.clear();
     // Preserve IDs across transient empty renders in the same epoch.
     const prior = this.#previous?.epoch === next.epoch ? this.#previous.ids : [];
     // Keep all IDs seen in this epoch, including edits and virtualized turns.
-    this.#previous = {epoch:next.epoch,ids:[...new Set([...prior,...next.messages.map(message=>message.id)])]};
+    const seen = new Set(prior);
+    this.#remember(seen, next.messages.map(message=>message.id));
+    this.#previous = {epoch:next.epoch,ids:[...seen]};
+    if (this.#identityOverflow) return {...next,coverage:'unknown',messages:[],generation:'unknown',draft:'unknown'};
     return {...next, messages: next.messages.map(message => ({...message, unsupported:[...message.unsupported]}))};
   }
   #observeRoute(): ReturnType<NavigationTracker['update']> {
     const route = this.#navigation.update(this.#window.location.href);
     if (this.#previous && this.#previous.epoch !== route.epoch) {
-      for (const id of this.#previous.ids) this.#blockedIds.add(id);
+      this.#remember(this.#blockedIds, this.#previous.ids);
       this.#previous = {epoch:route.epoch,ids:[]};
     }
     return route;
