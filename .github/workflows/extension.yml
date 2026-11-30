@@ -16,9 +16,6 @@ jobs:
         run: node -e 'if (+process.versions.node.split(".")[0] < 22) process.exit(1)'
       - name: Install and verify
         run: |
-          npm install --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
           npm run typecheck
           npm test
-
-      - name: Report updated lockfile
-        run: cat package-lock.json
