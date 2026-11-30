@@ -33,7 +33,7 @@ export function extractMessages(root: ParentNode, conversationId: string | null 
   const duplicates = new Set<string>();
   const warnings = new Set<string>();
   const legacy = Array.from(root.querySelectorAll('[data-message-author-role]'));
-  const current = Array.from(root.querySelectorAll(modernSelector)).filter(node=>!legacy.includes(node)&&!node.closest?.('[data-message-author-role]'));
+  const current = Array.from(root.querySelectorAll(modernSelector)).filter(node=>(node.getAttribute('data-user-message-bubble') !== null || node.getAttribute('data-dil-response') !== null) && !node.closest?.('[data-message-author-role]'));
   const nodes = [...legacy,...current];
   // Preserve DOM order when both supported layouts coexist.
   if (legacy.length && current.length) nodes.sort((a,b)=>a.compareDocumentPosition(b)&4?-1:1);
